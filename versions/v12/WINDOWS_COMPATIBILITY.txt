@@ -1,0 +1,56 @@
+ПРОФИЛИ СОВМЕСТИМОСТИ WINDOWS
+
+Windows 8.1 (версия 6.3):
+- Используются фиксированные версии Python-библиотек из прежнего профиля:
+  faster-whisper 1.2.1
+  ctranslate2 4.4.0
+  av 12.3.0
+  huggingface_hub 0.24.7
+  numpy 1.26.4
+  sherpa-onnx и sherpa-onnx-bin 1.13.6
+- Python остаётся 3.11 x64.
+- FFmpeg остаётся в ветке 5.1.x, минимальная версия 5.1.0.
+
+Windows 10/11:
+- Разрешены более новые совместимые версии библиотек в заданных диапазонах.
+- При настройке pip обновляет библиотеки до последних доступных версий внутри этих диапазонов.
+- Python остаётся 3.11 x64.
+- FFmpeg остаётся в ветке 5.1.x, минимальная версия 5.1.0.
+
+Другие/неопределённые версии Windows:
+- Используется консервативный фиксированный набор библиотек.
+
+Определение Windows выполняется автоматически при запуске лаунчера и повторно перед установкой зависимостей.
+
+
+Дополнительные исправления:
+- FFmpeg ищется в явно выбранном ffmpeg.exe, системном PATH и локальной папке программы.
+- Выбранная папка FFmpeg добавляется в PATH текущего процесса перед настройкой и транскрибацией.
+- Если включён флажок «Пропустить проверку FFmpeg», программа не блокирует запуск из-за ошибки version probe; сам бинарник всё равно должен реально запускаться.
+- Модели из models_to_install импортируются в папку проекта models перед транскрибацией.
+- Структура faster-whisper-<model> с model.bin распознаётся при проверке; повторная загрузка уже имеющейся модели не требуется.
+- Windows 8.1 использует закреплённые версии зависимостей; автоматическое обновление диапазонов разрешено только на Windows 10/11.
+
+Дополнительные исправления после проверки на Windows 8.1:
+- В профиле Windows 8.1 после установки зависимостей удаляются необязательные
+  пакеты onnxruntime / onnxruntime-gpu. В текущем приложении они не используются:
+  Whisper работает через CTranslate2, диаризация — через sherpa-onnx.
+- Исправлена нормализация имён с повторным расширением (например, .m4a.m4a)
+  в заголовке задания и имени результата.
+- Сообщение DXGI не блокирует CPU-распознавание; программа продолжает работу на CPU.
+
+Дополнительные функции качества распознавания (сборка Full Quality):
+- Режимы fast / balanced / accurate используют beam_size 3 / 5 / 10.
+- Пользовательский словарь хранится в config.json (user_dictionary) и передаётся как initial_prompt Whisper.
+- Предобработка аудио включается отдельно; фильтры FFmpeg: highpass, lowpass, afftdn и loudnorm. При ошибке используется исходное аудио.
+- Повторное распознавание включается при среднем avg_logprob ниже порога; результат заменяется только если повтор имеет лучшую оценку.
+- Диаризация остаётся на Sherpa-ONNX; можно указать число говорящих или оставить автоопределение.
+- Пунктуация ограничена безопасной типографической нормализацией, слова не переписываются.
+- В папку результата сохраняются TXT, SRT, DOCX и структурированный JSON для редактора.
+- Редактор позволяет менять таймкоды, метки говорящих и текст; при наличии ffplay можно прослушать выделенный фрагмент.
+
+Совместимость: новые функции не требуют новых внешних Python-пакетов. Фактическое время и качество распознавания зависят от CPU, памяти и качества исходной записи.
+
+Whisper model default (2026-11): large-v3, highest-accuracy standard Whisper checkpoint.
+CPU mode uses int8 compute to reduce RAM pressure. Large-v3 is substantially heavier than Medium; allow several GB for model files and preferably 16 GB system RAM. The model weights are not bundled; download them once or place faster-whisper-large-v3 in models_to_install. Medium remains available by setting model=medium in config.json.
+\n\nVAD compatibility fix: built-in Faster-Whisper VAD is automatically disabled when ONNX Runtime is unavailable or cannot initialize. Whisper transcription continues normally; Sherpa-ONNX diarization remains a separate feature.\n
